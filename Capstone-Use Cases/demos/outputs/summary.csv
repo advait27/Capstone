@@ -1,0 +1,11 @@
+use case,solvers,best objective,reached best,uphh at best,spread %,all feasible
+01 TSP,5,399.0723655585491,5/5 (all tied),yes,0.0,True
+02 CVRP,5,529.9179129792136,4/5,yes,6.32,True
+03 VRPTW,5,393.9097576296567,4/5,yes,0.31,True
+04 Flow shop,6,955.0,5/6,yes,0.94,True
+05 Job shop,5,216.0,5/5 (all tied),yes,0.0,True
+06 Knapsack,5,1296.0,5/5 (all tied),yes,0.0,True
+07 Bin packing,5,8.0,4/5,yes,14.39,True
+08 QAP,5,17712.0,5/5 (all tied),yes,0.0,True
+09 Set cover,5,103.0,5/5 (all tied),yes,0.0,True
+10 Max-cut,5,22.0,5/5 (all tied),yes,0.0,True

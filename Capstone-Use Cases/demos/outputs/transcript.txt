@@ -1,0 +1,735 @@
+==============================================================================
+  colimits capstone: running all use-case demos on sample data
+==============================================================================
+
+==============================================================================
+  USE CASE 01   TRAVELLING SALESMAN PROBLEM
+  minimise closed-tour length over 20 cities  ·  encoding: permutation
+==============================================================================
+
+Instance
+--------
+  file                  data/tsp_demo.tsp  (TSPLIB EUC_2D)
+  cities                20
+  encoding              permutation
+  low-level heuristics  13
+  objective             minimise total euclidean distance
+
+Starting points
+---------------
+  random tour        952.7
+  nearest neighbour  480.9   (50% better)
+
+Solver comparison
+-----------------
+  Reference: 399.07   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+hillclimb 399.072 399.072 0.000  0.00  32571 1.501      True
+       sa 399.072 399.072 0.000  0.00  33111 1.500      True
+      ils 399.072 399.072 0.000  0.00  30618 1.501      True
+     alns 399.072 399.072 0.000  0.00  30372 1.501      True
+     uphh 399.072 399.072 0.000  0.00  30102 1.504      True
+
+  The TSP is where hand-built local search is strongest: 2-opt and Or-opt have exact constant-time move costs here, so specialists get many more moves per second than they do on the constrained variants.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver     alns      ils     uphh
+n                                
+100     7,642.3  8,152.0  7,629.5
+400    16,019.3 15,785.0 16,052.2
+1200   30,176.6 29,830.2 29,847.6
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+100     0.17 6.85  0.00
+400     1.48 0.00  1.69
+1200    1.16 0.00  0.06
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+  Everything agrees on 20 cities. The differences only appear once the instance is large enough that no solver can finish exploring, which is the regime the capstone is actually about.
+
+Best tour found
+---------------
+  9 -> 2 -> 14 -> 15 -> 6 -> 13 -> 1 -> 3 -> 10 -> 11 -> 5 -> 16 -> ... -> 9
+  length 399.07
+
+Verification
+------------
+  [PASS]  every city visited exactly once
+  [PASS]  tour is a permutation of 0..n-1
+  [PASS]  no solver beat the valid lower bound
+  [PASS]  every run returned a feasible tour
+  [PASS]  search improved on the constructive start
+
+  results written to demos/outputs/demo_01_tsp.csv
+
+==============================================================================
+  USE CASE 02   CAPACITATED VEHICLE ROUTING
+  minimise distance subject to vehicle capacity  ·  encoding: route set
+==============================================================================
+
+Instance
+--------
+  file                           data/cvrp_demo.vrp  (CVRPLIB)
+  customers                      16
+  vehicle capacity               48
+  total demand                   189
+  vehicles needed (lower bound)  4
+  encoding                       routes
+
+Constructive start
+------------------
+  Clarke-Wright savings  563.4
+
+Solver comparison
+-----------------
+  Reference: 529.92   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+       sa 529.918 530.674 1.069  0.00  12985 1.501      True
+      ils 529.918 531.703 2.525  0.00   7002 1.502      True
+     alns 529.918 531.703 2.525  0.00   6777 1.503      True
+     uphh 529.918 529.918 0.000  0.00   6624 1.503      True
+hillclimb 563.406 563.406 0.000  6.32   7647 1.504      True
+
+  Capacity turns routing into a two-level decision: which customers travel together, then in what order. Ruin-and-recreate operators matter far more here than on the TSP because they can move a whole cluster between vehicles.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver     alns      ils     uphh
+n                                
+50      8,722.6  8,749.8  9,043.6
+150    18,297.7 18,194.6 18,029.6
+400    39,350.3 39,132.1 39,324.1
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+50      0.00 0.31  3.68
+150     1.49 0.92  0.00
+400     0.56 0.00  0.49
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+  Routing evaluations get expensive quickly. At n=400 a solver completes only a few dozen iterations in this budget, which is a limit of a different kind from running out of search quality.
+
+Best solution found: 4 routes, distance 529.92
+----------------------------------------------
+  route 1: load    48 /    48   depot -> 10 -> 4 -> 16 -> 5 -> 13 -> depot
+  route 2: load    48 /    48   depot -> 1 -> 11 -> 3 -> 8 -> depot
+  route 3: load    45 /    48   depot -> 2 -> 9 -> 15 -> depot
+  route 4: load    48 /    48   depot -> 12 -> 14 -> 6 -> 7 -> depot
+
+Verification
+------------
+  [PASS]  every customer served exactly once
+  [PASS]  no route exceeds vehicle capacity
+  [PASS]  vehicle count at or above the demand lower bound
+  [PASS]  every run returned a feasible solution
+  [PASS]  search improved on the savings construction
+
+  results written to demos/outputs/demo_02_cvrp.csv
+
+==============================================================================
+  USE CASE 03   VEHICLE ROUTING WITH TIME WINDOWS
+  capacity plus hard-in-principle time windows  ·  encoding: route set
+==============================================================================
+
+Instance
+--------
+  file                   data/vrptw_demo.txt  (Solomon)
+  customers              15
+  vehicle capacity       75
+  planning horizon       240
+  mean window width      70  (29% of horizon)
+  service time per stop  10
+
+Solver comparison
+-----------------
+  Reference: 393.91   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+     alns 393.910 393.910 0.000  0.00  11163 1.501      True
+       sa 393.910 393.910 0.000  0.00  25992 1.500      True
+      ils 393.910 396.499 3.662  0.00  11784 1.504      True
+     uphh 393.910 393.910 0.000  0.00  10949 1.503      True
+hillclimb 395.129 395.797 0.686  0.31  12376 1.503      True
+
+  Window violations are penalised inside the route cost rather than forbidden. Letting the search pass through infeasible territory is standard in the routing literature and it matters here: with a hard filter, most of the ruin-and-recreate portfolio would be rejected outright on tight windows.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver      alns       ils      uphh
+n                                   
+40      24,707.9  25,987.2  25,671.2
+120     65,149.3  66,075.2  65,337.6
+300    169,224.1 139,360.5 725,518.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils   uphh
+n                       
+40      0.00 5.18   3.90
+120     0.00 1.42   0.29
+300    21.43 0.00 420.61
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best solution found: 4 routes, cost 393.91
+------------------------------------------
+  route 1: load    57/75    lateness    0.0
+      cust  11  arrive    31.0  start    31.0  window [   9.0,   79.0]
+      cust   8  arrive    64.4  start    64.4  window [  35.0,  105.0]
+      cust  15  arrive    93.0  start    93.0  window [  64.0,  134.0]
+      cust   3  arrive   134.4  start   147.0  window [ 147.0,  217.0]
+      cust  13  arrive   173.0  start   173.0  window [ 118.0,  188.0]
+  route 2: load    47/75    lateness    0.0
+      cust   6  arrive     9.2  start    44.0  window [  44.0,  114.0]
+      cust  10  arrive    68.8  start    80.0  window [  80.0,  150.0]
+      cust  12  arrive    94.2  start    94.2  window [  45.0,  115.0]
+  route 3: load    60/75    lateness    0.0
+      cust   2  arrive    35.4  start    35.4  window [  11.0,   81.0]
+      cust  14  arrive    50.5  start    88.0  window [  88.0,  158.0]
+      cust   9  arrive   149.2  start   149.2  window [ 128.0,  198.0]
+      cust   4  arrive   161.4  start   161.4  window [ 111.0,  181.0]
+  route 4: load    60/75    lateness    0.0
+      cust   7  arrive    33.8  start    80.0  window [  80.0,  150.0]
+      cust   1  arrive    99.2  start    99.2  window [  55.0,  125.0]
+      cust   5  arrive   129.2  start   129.2  window [  98.0,  168.0]
+
+Verification
+------------
+  [PASS]  every customer served exactly once
+  [PASS]  no route exceeds vehicle capacity
+  [PASS]  no customer is served after its due time
+  [PASS]  every run returned a feasible solution
+
+  results written to demos/outputs/demo_03_vrptw.csv
+
+==============================================================================
+  USE CASE 04   PERMUTATION FLOW SHOP
+  minimise makespan over a shared machine order  ·  encoding: permutation
+==============================================================================
+
+Instance
+--------
+  file                  data/pfsp_demo.txt  (Taillard layout)
+  jobs                  12
+  machines              5
+  total work            3,631
+  busiest machine load  757
+  longest job           403
+  lower bound           757   [max(machine load, job total)]
+
+Constructive start
+------------------
+  random sequence   1,102
+  NEH construction  964   (still the reference constructive heuristic for the PFSP)
+
+Solver comparison
+-----------------
+  Reference: 955.00   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+       sa 955.000 955.000 0.000  0.00  38934 1.500      True
+      ils 955.000 958.000 4.243  0.00  49076 1.501      True
+       ig 955.000 955.000 0.000  0.00  50026 1.501      True
+     alns 955.000 956.333 1.886  0.00  46603 1.500      True
+     uphh 955.000 955.000 0.000  0.00  46640 1.501      True
+hillclimb 964.000 964.000 0.000  0.94  48445 1.501      True
+
+  Iterated greedy (ig) is included because it is the reference method for this problem specifically. On a 12-job instance the whole panel reaches the same answer, which is the honest result at this size.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver     alns       ig      ils     uphh
+n                                         
+20      1,677.0  1,649.0  1,677.0  1,661.0
+100     5,612.0  5,612.0  5,612.0  5,604.0
+300    16,124.0 16,124.0 16,124.0 16,124.0
+
+  Percentage behind the best solver at that size
+solver  alns   ig  ils  uphh
+n                           
+20      1.70 0.00 1.70  0.73
+100     0.14 0.14 0.14  0.00
+300     0.00 0.00 0.00  0.00
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best schedule found
+-------------------
+  job order: 3 -> 4 -> 9 -> 5 -> 2 -> 10 -> 0 -> 1 -> 6 -> 7 -> 8 -> 11
+  makespan 955   (26.2% above the lower bound)
+
+Verification
+------------
+  [PASS]  sequence is a permutation of all jobs
+  [PASS]  makespan is at or above the valid lower bound
+  [PASS]  no solver beat the lower bound
+  [PASS]  every run returned a feasible schedule
+  [PASS]  search matched or improved on NEH
+
+  results written to demos/outputs/demo_04_flowshop.csv
+
+==============================================================================
+  USE CASE 05   JOB SHOP SCHEDULING
+  minimise makespan with per-job machine routes  ·  encoding: permutation with repetition
+==============================================================================
+
+Instance
+--------
+  file             data/jssp_demo.txt
+  jobs x machines  6 x 6
+  operations       36
+  encoding         each job repeated once per machine; every ordering decodes to a valid schedule
+  lower bound      174   [max(job total, machine load)]
+
+Constructive start
+------------------
+  most-work-remaining dispatch  248
+
+Solver comparison
+-----------------
+  Reference: 216.00   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+hillclimb 216.000 216.000 0.000  0.00  37018 1.502      True
+       sa 216.000 216.000 0.000  0.00  30186 1.500      True
+      ils 216.000 216.000 0.000  0.00  33397 1.503      True
+     alns 216.000 216.000 0.000  0.00  34125 1.501      True
+     uphh 216.000 216.333 0.471  0.00  34292 1.501      True
+
+  The job shop is where accepting sideways moves earns its keep. Many distinct priority lists decode to the same makespan, so a search that only accepts strict improvement sits on a plateau until the budget runs out.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver    alns     ils      sa    uphh
+n                                     
+80       764.0   761.0   739.0   793.0
+150    1,152.0 1,084.0 1,065.0 1,120.0
+250    1,841.0 1,738.0 1,722.0 1,773.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils   sa  uphh
+n                           
+80      3.38 2.98 0.00  7.31
+150     8.17 1.78 0.00  5.16
+250     6.91 0.93 0.00  2.96
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best schedule found
+-------------------
+  makespan 216   (24.1% above the lower bound)
+    machine 0: finishes     195  ####################################
+    machine 1: finishes     174  ################################
+    machine 2: finishes     171  ###############################
+    machine 3: finishes     187  ##################################
+    machine 4: finishes     206  ######################################
+    machine 5: finishes     216  ########################################
+
+Verification
+------------
+  [PASS]  chromosome contains each job exactly once per machine
+  [PASS]  decoded makespan matches the reported objective
+  [PASS]  makespan is at or above the valid lower bound
+  [PASS]  every run returned a feasible schedule
+
+  results written to demos/outputs/demo_05_jobshop.csv
+
+==============================================================================
+  USE CASE 06   0/1 KNAPSACK
+  maximise value under a weight capacity  ·  encoding: binary  ·  GROUND TRUTH AVAILABLE
+==============================================================================
+
+Instance
+--------
+  file                 data/knapsack_demo.txt
+  items                30
+  capacity             916  (50% of total weight)
+  correlation          strong (value = weight + 20), the family that defeats density-ordered greedy
+  proven optimum (DP)  1,296
+  Dantzig upper bound  1,306.3   (fractional relaxation)
+
+Constructive start
+------------------
+  greedy by value density  1,260
+  shortfall vs optimum     36  (2.78%)
+
+Solver comparison
+-----------------
+  Reference: 1,296.00   [proven optimum (dynamic programming)]
+
+   solver      best      mean   std gap_%  evals   sec  feasible
+hillclimb 1,296.000 1,296.000 0.000  0.00 150792 1.501      True
+       sa 1,296.000 1,296.000 0.000  0.00  76111 1.500      True
+      ils 1,296.000 1,296.000 0.000  0.00 151292 1.500      True
+     alns 1,296.000 1,296.000 0.000  0.00 130857 1.500      True
+     uphh 1,296.000 1,296.000 0.000  0.00 128245 1.500      True
+
+  Every gap in this table is exact, because the reference is a proven optimum rather than the best anyone happened to find. This is the only family in the study where that is true, which is why it is worth keeping.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver      alns       ils      uphh
+n                                   
+100     33,415.0  33,415.0  33,415.0
+500    159,386.0 159,386.0 159,386.0
+2000   634,968.0 634,968.0 634,967.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+100     0.00 0.00  0.00
+500     0.00 0.00  0.00
+2000    0.00 0.00  0.00
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best selection found
+--------------------
+  items chosen: 19 of 30   ->  0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 19, 21, 25 ...
+  weight 916 / 916   value 1,296
+  optimum 1,296   ->  MATCHED
+
+Verification
+------------
+  [PASS]  selection respects the weight capacity
+  [PASS]  NO solver exceeded the proven optimum
+  [PASS]  optimum does not exceed the Dantzig upper bound
+  [PASS]  every run returned a feasible selection
+  [PASS]  at least one solver reached the proven optimum
+
+  results written to demos/outputs/demo_06_knapsack.csv
+
+==============================================================================
+  USE CASE 07   BIN PACKING
+  minimise bins used  ·  encoding: grouping  ·  GROUND TRUTH AVAILABLE
+==============================================================================
+
+Instance
+--------
+  file                  data/binpacking_demo.txt  (Falkenauer triplet)
+  items                 24
+  bin capacity          1,000
+  total size            8,000
+  material lower bound  8 bins
+  constructed optimum   8 bins, every bin exactly full
+  objective             Falkenauer fitness: bin count plus a fill term, because a raw count has no gradient
+
+Constructive start
+------------------
+  first-fit decreasing  9 bins  (the classic 11/9-approximation)
+
+Solver comparison
+-----------------
+  Reference: 8.00   [proven optimum (constructed optimum (triplet family))]
+
+   solver  best  mean   std gap_%  evals   sec  feasible
+hillclimb 8.000 8.768 0.543  0.00  39816 1.501      True
+      ils 8.000 8.384 0.543  0.00  37254 1.501      True
+     alns 8.000 8.000 0.000  0.00  36123 1.501      True
+     uphh 8.000 8.000 0.000  0.00  38970 1.501      True
+       sa 9.151 9.152 0.001 14.39  25568 1.500      True
+
+  The gap column counts the Falkenauer objective, not bins. The bin counts are shown below, and they are what actually matters.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver  alns   ils  uphh
+n                       
+60      21.1  21.1  21.1
+240     81.0  81.0  81.0
+600    204.0 203.0 203.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+60      0.01 0.00  0.01
+240     0.00 0.00  0.00
+600     0.50 0.00  0.00
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best packing found: 8 bins (optimum 8)
+--------------------------------------
+    bin 0: load   1000 / 1,000  [      FULL]  items 7, 15, 22
+    bin 1: load   1000 / 1,000  [      FULL]  items 2, 17, 23
+    bin 2: load   1000 / 1,000  [      FULL]  items 1, 3, 8
+    bin 3: load   1000 / 1,000  [      FULL]  items 5, 10, 11
+    bin 4: load   1000 / 1,000  [      FULL]  items 9, 12, 14
+    bin 5: load   1000 / 1,000  [      FULL]  items 0, 18, 21
+    bin 6: load   1000 / 1,000  [      FULL]  items 13, 16, 20
+    bin 7: load   1000 / 1,000  [      FULL]  items 4, 6, 19
+
+Verification
+------------
+  [PASS]  no bin exceeds its capacity
+  [PASS]  every item is packed exactly once
+  [PASS]  bin count is at or above the constructed optimum
+  [PASS]  bin count is at or above the material lower bound
+  [PASS]  every run returned a feasible packing
+
+  results written to demos/outputs/demo_07_binpacking.csv
+
+==============================================================================
+  USE CASE 08   QUADRATIC ASSIGNMENT
+  minimise flow times distance over all pairs  ·  encoding: permutation
+==============================================================================
+
+Instance
+--------
+  file                    data/qap_demo.dat  (QAPLIB)
+  facilities / locations  12
+  flow matrix             symmetric, mean 8.1
+  distance matrix         Manhattan on a grid, mean 16.9
+  search space            12! assignments
+  neighbourhood           pairwise swap; 2-opt and Or-opt are meaningless here, so they are not offered
+
+Why incremental evaluation matters here
+---------------------------------------
+  full evaluation  7.7 microseconds   O(n^2)
+  swap delta       21.2 microseconds   O(n)
+  speed-up         0.4x at n=12, and it grows with n
+
+Solver comparison
+-----------------
+  Reference: 17,712.00   [best found in this demo (understates the true gap)]
+
+   solver       best       mean    std gap_%  evals   sec  feasible
+hillclimb 17,712.000 17,760.000 67.882  0.00  22637 1.502      True
+       sa 17,712.000 17,712.000  0.000  0.00  29599 1.500      True
+      ils 17,712.000 17,712.000  0.000  0.00  25443 1.502      True
+     alns 17,712.000 17,712.000  0.000  0.00  30508 1.500      True
+     uphh 17,712.000 17,760.000 67.882  0.00  27904 1.501      True
+
+  Ruggedness is the QAP's defining feature: fitness-distance correlation is very low, so a good solution tells you little about where the next one is. That is why restart behaviour matters more here than neighbourhood design.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver         alns          ils         uphh
+n                                            
+20        869,298.1    864,470.4    861,489.4
+60      8,128,228.2  7,991,166.6  7,881,799.6
+150    56,615,654.9 56,189,597.7 56,332,233.3
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+20      0.91 0.35  0.00
+60      3.13 1.39  0.00
+150     0.76 0.00  0.25
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best assignment found
+---------------------
+  facility -> location
+  0->0  1->6  2->10  3->4  4->3  5->1  6->9  7->7  8->5  9->8  10->11  11->2
+  cost 17,712
+
+Verification
+------------
+  [PASS]  assignment is a permutation
+  [PASS]  reported cost matches an independent recomputation
+  [PASS]  every run returned a feasible assignment
+  [PASS]  search improved on a random assignment
+
+  results written to demos/outputs/demo_08_qap.csv
+
+==============================================================================
+  USE CASE 09   WEIGHTED SET COVER
+  cover every element at minimum cost  ·  encoding: binary with repair
+==============================================================================
+
+Instance
+--------
+  file               data/setcover_demo.txt  (OR-Library scp)
+  elements to cover  30
+  candidate sets     60
+  set cost range     2 to 39
+  elements per set   3.3 on average, up to 8
+  density            10.9% of the incidence matrix is set
+
+Constructive start, in two phases
+---------------------------------
+  greedy cover (Chvatal)          cost 143 using 14 sets
+  after stripping redundant sets  cost 103 using 10 sets
+  recovered by phase two          40 (28.0%)
+
+Solver comparison
+-----------------
+  Reference: 103.00   [best found in this demo (understates the true gap)]
+
+   solver    best    mean   std gap_%  evals   sec  feasible
+hillclimb 103.000 103.000 0.000  0.00  26188 1.507      True
+       sa 103.000 103.000 0.000  0.00  21345 1.500      True
+      ils 103.000 103.000 0.000  0.00  27445 1.504      True
+     alns 103.000 103.000 0.000  0.00  25655 1.503      True
+     uphh 103.000 103.000 0.000  0.00  26344 1.503      True
+
+  Every operator here is followed by a repair that restores coverage, so the search never leaves the feasible region. That is the opposite choice from the routing domains, where infeasibility is penalised rather than forbidden.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver  alns   ils  uphh
+n                       
+200    379.0 390.0 389.0
+800    269.0 275.0 259.0
+2000   166.0 170.0 168.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+200     0.00 2.90  2.64
+800     3.86 6.18  0.00
+2000    0.00 2.41  1.20
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best cover found
+----------------
+  sets chosen: 10 of 60  ->  5, 6, 11, 14, 18, 19, 23, 40, 41, 42
+  total cost 103
+  elements covered: 30 / 30
+
+Verification
+------------
+  [PASS]  every element is covered
+  [PASS]  cost matches the sum of chosen set costs
+  [PASS]  no chosen set is redundant
+  [PASS]  every run returned a full cover
+  [PASS]  search improved on the greedy construction
+
+  results written to demos/outputs/demo_09_setcover.csv
+
+==============================================================================
+  USE CASE 10   MAXIMUM CUT
+  maximise the weight of edges crossing a partition  ·  encoding: binary
+==============================================================================
+
+Instance
+--------
+  file                 data/maxcut_demo.txt  (G-set format)
+  vertices             25
+  edges                62
+  weights              33 positive, 29 negative
+  mean degree          5.0
+  trivial upper bound  62  (every edge crossing, unreachable)
+  constraints          none: every partition is feasible
+
+Starting points
+---------------
+  random partition         cut 0
+  greedy vertex placement  cut 16
+
+Solver comparison
+-----------------
+  Reference: 22.00   [best found in this demo (understates the true gap)]
+
+   solver   best   mean   std gap_%  evals   sec  feasible
+hillclimb 22.000 22.000 0.000  0.00  72212 1.501      True
+       sa 22.000 22.000 0.000  0.00  46678 1.500      True
+      ils 22.000 22.000 0.000  0.00  58421 1.500      True
+     alns 22.000 22.000 0.000  0.00  44498 1.501      True
+     uphh 22.000 22.000 0.000  0.00  40967 1.501      True
+
+  Signed weights make this harder than the usual all-positive G-set instances: a negative edge rewards keeping its endpoints together, so the greedy placement rule has genuinely competing objectives.
+
+Scaling probe: do the solvers separate as the instance grows?
+-------------------------------------------------------------
+  Objective reached at each size
+solver    alns     ils    uphh
+n                             
+200      153.0   148.0   158.0
+800      549.0   574.0   588.0
+2000   1,290.0 1,354.0 1,361.0
+
+  Percentage behind the best solver at that size
+solver  alns  ils  uphh
+n                      
+200     3.16 6.33  0.00
+800     6.63 2.38  0.00
+2000    5.22 0.51  0.00
+
+  Measured within each row, not against a bound: several domains have bounds too
+  loose to support an absolute reading. A spread that widens down the table means
+  the choice of algorithm starts to matter at that scale.
+
+Best partition found
+--------------------
+  side A ( 9 vertices): 3, 7, 10, 12, 13, 17, 18, 21, 22
+  side B (16 vertices): 0, 1, 2, 4, 5, 6, 8, 9, 11, 14, 15, 16, 19, 20, 23, 24
+  edges crossing: 32 of 62
+  cut weight 22
+
+Verification
+------------
+  [PASS]  cut weight matches an independent recomputation
+  [PASS]  cut does not exceed the trivial upper bound
+  [PASS]  search improved on the greedy placement
+  [PASS]  every run returned a valid partition
+
+  results written to demos/outputs/demo_10_maxcut.csv
+
+==============================================================================
+  SUMMARY
+==============================================================================
+      use case verified  seconds
+        01 TSP     PASS     38.1
+       02 CVRP     PASS     53.4
+      03 VRPTW     PASS     43.1
+  04 Flow shop     PASS     46.6
+   05 Job shop     PASS     42.2
+   06 Knapsack     PASS     37.5
+07 Bin packing     PASS     37.6
+        08 QAP     PASS     37.7
+  09 Set cover     PASS     38.0
+    10 Max-cut     PASS     38.3
+
+      use case  solvers  best objective   reached best uphh at best  spread %  all feasible
+        01 TSP        5         399.072 5/5 (all tied)          yes     0.000          True
+       02 CVRP        5         529.918            4/5          yes     6.320          True
+      03 VRPTW        5         393.910            4/5          yes     0.310          True
+  04 Flow shop        6         955.000            5/6          yes     0.940          True
+   05 Job shop        5         216.000 5/5 (all tied)          yes     0.000          True
+   06 Knapsack        5       1,296.000 5/5 (all tied)          yes     0.000          True
+07 Bin packing        5           8.000            4/5          yes    14.390          True
+        08 QAP        5      17,712.000 5/5 (all tied)          yes     0.000          True
+  09 Set cover        5         103.000 5/5 (all tied)          yes     0.000          True
+    10 Max-cut        5          22.000 5/5 (all tied)          yes     0.000          True
+
+  combined summary written to demos/outputs/summary.csv
+
+  all 10 demos passed every verification check

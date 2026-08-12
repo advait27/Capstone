@@ -1,0 +1,9 @@
+Demo permutation flow shop for the colimits capstone (Taillard layout)
+number of jobs, number of machines, initial seed, upper bound, lower bound
+          12           5      123456789        0        0
+processing times :
+  74   96   35   25   40   48   92   92   37   69   54   95
+  93   96   43   70   90   22   42   62   72   18   53   88
+  88   17   65   87   15   80   75   25   46   21   86   41
+  55   50   81   29   52   95   96   51   93   56   54   27
+  93   64   61   58   89   97   61   64   28   54   42   29

@@ -1,0 +1,33 @@
+# Demo 0/1 knapsack for the colimits capstone (strongly correlated family)
+# First line: n capacity. Then one 'value weight' pair per line.
+30 916
+   70    50
+   78    58
+   76    56
+   60    40
+  115    95
+   63    43
+   89    69
+   63    43
+   70    50
+  118    98
+   46    26
+   86    66
+   68    48
+   90    70
+   98    78
+   59    39
+   90    70
+   91    71
+   70    50
+   41    21
+   85    65
+   34    14
+  109    89
+  106    86
+  106    86
+   30    10
+  117    97
+  118    98
+   82    62
+  104    84
